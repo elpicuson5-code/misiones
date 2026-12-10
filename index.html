@@ -147,6 +147,18 @@ textarea{min-height:76px;resize:vertical}
 .dlg p b{color:var(--txt)}
 .dlg input{margin-bottom:12px}
 .toast{position:absolute;left:50%;bottom:calc(var(--sab) + 92px);transform:translateX(-50%);z-index:30;background:#fff;color:var(--navy);padding:10px 14px;border-radius:8px;font-weight:600;box-shadow:0 8px 20px rgba(0,0,0,.4);max-width:88vw;text-align:center}
+.two>*{min-width:0}
+input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-width:0;display:block}
+.iconbtn{position:relative}
+.dot{position:absolute;right:1px;top:1px;width:11px;height:11px;border-radius:50%;background:var(--pink);border:2px solid var(--navy)}
+.nota{margin:0;color:var(--mut);font-size:14px}
+.lbl2{font:600 13px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;color:var(--mut);margin-bottom:8px}
+.chk{display:flex;align-items:center;gap:10px;font-weight:500}
+.chk input{width:22px;height:22px;accent-color:var(--pink)}
+.code{font:700 34px/1 var(--disp);letter-spacing:.14em;color:var(--pink)}
+.lrow{display:flex;align-items:center;gap:10px;background:var(--navy2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
+.lrow div{flex:1;min-width:0;overflow-wrap:anywhere}.lrow small{display:block;color:var(--mut)}
+#pj{z-index:11}
 </style>
 </head>
 <body>
@@ -155,6 +167,7 @@ textarea{min-height:76px;resize:vertical}
 <div class="top">
   <div class="brand">Misio<b>nes</b></div>
   <div class="pill" title="Misiones cumplidas"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg><span id="pts">0</span></div>
+  <button class="iconbtn" id="b-pj" aria-label="Pareja y código"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.500 5.500 4.500M13.500 15c.8-.3 1.600-.5 2.500-.5 2.700 0 4.900 1.500 5.500 4.500"/></svg><i class="dot" id="pj-dot" hidden></i></button>
   <button class="iconbtn" id="b-yo" aria-label="Ver mi ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 </div>
 
@@ -184,10 +197,6 @@ textarea{min-height:76px;resize:vertical}
       <button type="button" data-t="mision" aria-pressed="true">Misión</button>
       <button type="button" class="aq" data-t="dia" aria-pressed="false">Día</button>
     </div>
-    <div class="two">
-      <label class="fld"><span>Tu nombre</span><input type="text" id="f-de" maxlength="30" placeholder="Tu nombre" autocomplete="off"></label>
-      <label class="fld"><span id="l-para">Para quién</span><input type="text" id="f-para" maxlength="30" placeholder="Nombre de tu pareja" autocomplete="off"></label>
-    </div>
     <label class="fld"><span id="l-tit">Misión</span><input type="text" id="f-tit" maxlength="60" placeholder="Por ejemplo: comprar flores" autocomplete="off"></label>
     <div class="chips" id="cats"></div>
     <label class="fld"><span>Detalles <em>(opcional)</em></span><textarea id="f-det" maxlength="240" placeholder="Por ejemplo: un americano con hielo, por favor."></textarea></label>
@@ -198,7 +207,10 @@ textarea{min-height:76px;resize:vertical}
     <div>
       <div class="lbl" style="margin-bottom:6px">Ubicación</div>
       <div class="ubi">
+        <div id="mis-l" hidden><div class="lbl2">Nuestros lugares</div><div class="chips" id="l-chips"></div></div>
         <div id="ubi-ok" class="ok" hidden></div>
+        <label class="chk" id="l-save" hidden><input type="checkbox" id="l-chk"><span>Guardar en nuestros lugares</span></label>
+        <input type="text" id="l-nom" maxlength="40" placeholder="Nombre del lugar, por ejemplo: Casa" autocomplete="off" hidden>
         <div style="display:flex;gap:8px"><input type="search" id="f-busca" placeholder="Buscar dirección o lugar" autocomplete="off"><button type="button" class="btn" id="b-busca">Buscar</button></div>
         <div class="res" id="res"></div>
         <button type="button" class="btn aq" id="b-pick">Marcar en el mapa</button>
@@ -207,6 +219,35 @@ textarea{min-height:76px;resize:vertical}
     <div class="err" id="f-err" role="alert"></div>
   </form>
   <div class="foot"><button class="btn pri" id="b-guardar">Guardar</button></div>
+</section>
+
+<section class="sheet" id="pj" hidden>
+  <header><div><small>Vos y tu pareja</small><h1>Pareja</h1></div><button class="x" id="pj-x" aria-label="Cerrar">×</button></header>
+  <form id="pj-f" novalidate>
+    <div class="two">
+      <label class="fld"><span>Tu nombre</span><input type="text" id="p-me" maxlength="30" placeholder="Tu nombre" autocomplete="off"></label>
+      <label class="fld"><span>Tu pareja</span><input type="text" id="p-pa" maxlength="30" placeholder="Su nombre" autocomplete="off"></label>
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Código de pareja</div>
+      <div class="ubi" id="pj-no">
+        <p class="nota">Con el mismo código, las misiones, los días y los lugares aparecen en los dos dispositivos.</p>
+        <button type="button" class="btn pri" id="pj-crear">Crear código y mandárselo</button>
+        <div style="display:flex;gap:8px"><input type="text" id="pj-in" placeholder="Pegar el código de tu pareja" autocomplete="off" autocapitalize="characters"><button type="button" class="btn" id="pj-unir">Enlazar</button></div>
+      </div>
+      <div class="ubi" id="pj-si" hidden>
+        <div class="code" id="pj-code"></div>
+        <p class="nota" id="pj-est"></p>
+        <div class="acts" style="margin:0"><button type="button" class="btn pri" id="pj-comp">Compartir código</button><button type="button" class="btn ghost dan" id="pj-des">Desenlazar</button></div>
+      </div>
+      <div class="err" id="pj-err" role="alert"></div>
+    </div>
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Nuestros lugares</div>
+      <div class="rows" id="pj-lug" style="margin:0"></div>
+    </div>
+  </form>
+  <div class="foot"><button class="btn pri" id="pj-ok">Listo</button></div>
 </section>
 
 <div class="dlg" id="dlg" hidden><div><h3 id="d-h"></h3><p id="d-p"></p><input type="text" id="d-in" readonly hidden><div class="acts" id="d-a"></div></div></div>
@@ -243,10 +284,16 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 /* ---------- datos ---------- */
-let S={items:[],me:"",pareja:"",filtro:"pend"};
+let S={items:[],lugares:[],me:"",pareja:"",filtro:"pend",code:"",dev:"",visto:0};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&Array.isArray(r.items))S=Object.assign(S,r)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("No se pudo guardar en este navegador")}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+if(!Array.isArray(S.lugares))S.lugares=[];
+if(!S.dev)S.dev=uid();
+S.items.forEach(i=>{if(!i.upd)i.upd=i.creado||Date.now()});
+{const viejo=Date.now()-30*864e5,f=o=>!(o.del&&(o.upd||0)<viejo);S.items=S.items.filter(f);S.lugares=S.lugares.filter(f)}
+const vivos=()=>S.items.filter(i=>!i.del);
+const lugs=()=>S.lugares.filter(l=>!l.del).sort((a,b)=>(b.usos||0)-(a.usos||0)||a.nombre.localeCompare(b.nombre));
 function limpiar(o){ // valida algo que llegó por link
   if(!o||typeof o!=="object")return null;
   const s=(v,n)=>typeof v==="string"?v.slice(0,n):"";
@@ -323,16 +370,16 @@ function initMap(){
   setTimeout(respaldo,9000);
   map.on("click",e=>{ if(picking){finPick(e.lngLat.lat,e.lngLat.lng)} else selecc(null) });
   pintar();
-  const con=S.items.filter(i=>!i.hecho);
+  const con=vivos().filter(i=>!i.hecho);
   if(con.length){const b=new maplibregl.LngLatBounds();con.forEach(i=>b.extend([i.lng,i.lat]));map.fitBounds(b,{padding:90,maxZoom:14.5,animate:false})}
 }
 function dist(a,b){const R=6371,r=Math.PI/180,dl=(b.lat-a.lat)*r,dn=(b.lng-a.lng)*r,x=Math.sin(dl/2)**2+Math.cos(a.lat*r)*Math.cos(b.lat*r)*Math.sin(dn/2)**2;return 2*R*Math.asin(Math.sqrt(x))}
 const distTxt=k=>k<1?Math.round(k*1000)+" m":k.toFixed(k<10?2:0).replace(".",",")+" km";
 function pintar(){
-  $("#pts").textContent=S.items.filter(i=>i.hecho&&i.tipo==="mision").length;
+  $("#pts").textContent=vivos().filter(i=>i.hecho&&i.tipo==="mision").length;
   if(map){
     Object.values(marks).forEach(m=>m.remove());marks={};
-    S.items.forEach(it=>{
+    vivos().forEach(it=>{
       const e=el("div","mk"+(it.tipo==="dia"?" dia":"")+(it.hecho?" hecho":"")+(sel===it.id?" sel":""));
       e.innerHTML=svg(it.cat)+'<span class="hb">'+HEART+'</span>';
       const lb=yo?distTxt(dist(yo,it)):fechaTxt(it); if(lb)e.appendChild(el("span","lb",lb));
@@ -347,7 +394,7 @@ function selecc(id){sel=id;pintar();if(id&&map){const it=S.items.find(i=>i.id===
 
 /* ---------- tarjeta ---------- */
 function tarjeta(){
-  const c=$("#card"),it=S.items.find(i=>i.id===sel);
+  const c=$("#card"),it=vivos().find(i=>i.id===sel);
   if(!it||vista!=="mapa"||picking){c.hidden=true;return}
   c.hidden=false;c.className="card"+(it.tipo==="dia"?" dia":"");c.textContent="";
   c.appendChild(el("span","tag",it.hecho?"Cumplida":it.tipo==="dia"?"Día":"Nueva misión"));
@@ -365,12 +412,12 @@ function tarjeta(){
   const a=el("div","acts");
   const lk=(t,href,cls)=>{const b=el("a","btn "+(cls||""),t);b.href=href;b.target="_blank";b.rel="noopener";a.appendChild(b)};
   const bt=(t,fn,cls)=>{const b=el("button","btn "+(cls||""),t);b.onclick=fn;a.appendChild(b)};
-  bt(it.hecho?"Marcar pendiente":"Cumplida",()=>{it.hecho=!it.hecho;save();pintar();if(it.hecho)toast(it.tipo==="mision"?"Misión cumplida +♥":"Listo")},it.tipo==="dia"?"aq":"pri");
+  bt(it.hecho?"Marcar pendiente":"Cumplida",()=>{it.hecho=!it.hecho;toco(it);pintar();if(it.hecho)toast(it.tipo==="mision"?"Misión cumplida +♥":"Listo")},it.tipo==="dia"?"aq":"pri");
   if(it.fecha)lk("Google Calendar",calUrl(it));
   lk("Cómo llegar",gmUrl(it));
   bt("Compartir",()=>compartir(it));
   bt("Editar",()=>abrirForm(it),"ghost");
-  bt("Borrar",()=>dialogo("¿Borrar?","Se borra «"+it.titulo+"» de este teléfono. No se puede deshacer.",[["Borrar",()=>{S.items=S.items.filter(i=>i.id!==it.id);sel=null;save();pintar()},"dan"],["Cancelar"]]),"ghost dan");
+  bt("Borrar",()=>dialogo("¿Borrar?","Se borra «"+it.titulo+"»"+(S.code?" para los dos":"")+". No se puede deshacer.",[["Borrar",()=>{it.del=true;sel=null;toco(it);pintar()},"dan"],["Cancelar"]]),"ghost dan");
   c.appendChild(a);
 }
 
@@ -378,10 +425,10 @@ function tarjeta(){
 let vista="mapa";
 function lista(){
   const r=$("#rows");r.textContent="";
-  let a=S.items.filter(i=>S.filtro==="todas"||(S.filtro==="hechas")===!!i.hecho);
+  let a=vivos().filter(i=>S.filtro==="todas"||(S.filtro==="hechas")===!!i.hecho);
   a.sort((x,y)=>((x.fecha||"9999")+(x.hora||"")).localeCompare((y.fecha||"9999")+(y.hora||""))||x.creado-y.creado);
-  if(!a.length){const v=el("div","vacio");v.appendChild(el("b","",S.items.length?"Nada por acá":"Todavía no hay misiones"));
-    v.appendChild(document.createTextNode(S.items.length?"Probá con otro filtro.":"Tocá «+ Nueva», escribí la misión o el día, marcá el lugar en el mapa y compartila."));r.appendChild(v);return}
+  if(!a.length){const v=el("div","vacio");v.appendChild(el("b","",vivos().length?"Nada por acá":"Todavía no hay misiones"));
+    v.appendChild(document.createTextNode(vivos().length?"Probá con otro filtro.":"Tocá «+ Nueva», escribí la misión o el día, marcá el lugar en el mapa y compartila."));r.appendChild(v);return}
   a.forEach(it=>{const b=el("button","row"+(it.tipo==="dia"?" dia":"")+(it.hecho?" hecho":""));
     const ic=el("span","ic");ic.innerHTML=svg(it.cat);b.appendChild(ic);
     const d=el("div");d.appendChild(el("div","t",it.titulo));
@@ -397,7 +444,7 @@ document.querySelectorAll("#filtros .chip").forEach(c=>c.setAttribute("aria-pres
 let F=null; // borrador
 function abrirForm(it){
   F=it?Object.assign({},it):{id:null,tipo:"mision",de:S.me,para:S.pareja,titulo:"",cat:"",det:"",fecha:"",hora:"",lat:null,lng:null,dir:""};
-  $("#f-de").value=F.de;$("#f-para").value=F.para;$("#f-tit").value=F.titulo;$("#f-det").value=F.det;$("#f-fecha").value=F.fecha;$("#f-hora").value=F.hora;
+  $("#l-chk").checked=false;$("#l-nom").value="";$("#f-tit").value=F.titulo;$("#f-det").value=F.det;$("#f-fecha").value=F.fecha;$("#f-hora").value=F.hora;
   $("#f-busca").value="";$("#res").textContent="";$("#f-err").textContent="";
   tipoForm();ubiForm();$("#sheet").hidden=false;$("#sheet form").scrollTop=0;
 }
@@ -407,20 +454,36 @@ function tipoForm(){
   $("#sh-sm").textContent=F.id?"Editar":d?"Guardar día":"Crear misión";
   $("#sh-h1").textContent=d?(F.id?"Día":"Nuevo día"):(F.id?"Misión":"Nueva misión");
   $("#l-tit").textContent=d?"Qué día es":"Misión";$("#f-tit").placeholder=d?"Por ejemplo: aniversario en Punta del Este":"Por ejemplo: comprar flores";
-  $("#l-para").textContent=d?"Con quién":"Para quién";$("#l-fopt").textContent=d?"":"(opcional)";
+  $("#l-fopt").textContent=d?"":"(opcional)";
   $("#b-guardar").className="btn "+(d?"aq":"pri");
   const c=$("#cats");c.textContent="";
   CATS[F.tipo].forEach(([k,t])=>{const b=el("button","chip"+(d?" aq":""));b.type="button";b.innerHTML=svg(k);b.appendChild(el("span","",t));b.setAttribute("aria-pressed",F.cat===k);
     b.onclick=()=>{F.cat=k;if(!$("#f-tit").value.trim()&&!d)$("#f-tit").value=t;tipoForm()};c.appendChild(b)});
 }
 $("#seg").onclick=e=>{const b=e.target.closest("[data-t]");if(!b)return;leer();F.tipo=b.dataset.t;F.cat="";tipoForm()};
-function leer(){F.de=$("#f-de").value.trim();F.para=$("#f-para").value.trim();F.titulo=$("#f-tit").value.trim();F.det=$("#f-det").value.trim();F.fecha=$("#f-fecha").value;F.hora=$("#f-hora").value}
-function ubiForm(){const o=$("#ubi-ok");if(F.lat!=null)$("#f-err").textContent="";if(F.lat==null){o.hidden=true}else{o.hidden=false;o.textContent="✓ "+(F.dir||"Punto marcado en el mapa")}$("#b-pick").textContent=F.lat==null?"Marcar en el mapa":"Cambiar en el mapa"}
+function leer(){F.titulo=$("#f-tit").value.trim();F.det=$("#f-det").value.trim();F.fecha=$("#f-fecha").value;F.hora=$("#f-hora").value}
+function ubiForm(){
+  const o=$("#ubi-ok");if(F.lat!=null)$("#f-err").textContent="";
+  if(F.lat==null){o.hidden=true}else{o.hidden=false;o.textContent="✓ "+(F.dir||"Punto marcado en el mapa")}
+  $("#b-pick").textContent=F.lat==null?"Marcar en el mapa":"Cambiar en el mapa";
+  const puede=F.lat!=null&&!F.lugar;$("#l-save").hidden=!puede;if(!puede)$("#l-chk").checked=false;$("#l-nom").hidden=!$("#l-chk").checked;
+  const L=lugs().slice(0,8),c=$("#l-chips");$("#mis-l").hidden=!L.length;c.textContent="";
+  L.forEach(l=>{const b=el("button","chip aq");b.type="button";b.innerHTML=svg("pin");b.appendChild(el("span","",l.nombre));b.setAttribute("aria-pressed",F.lugar===l.id);
+    b.onclick=()=>{F.lat=l.lat;F.lng=l.lng;F.lugar=l.id;F.dir=(l.nombre+(l.dir&&l.dir!==l.nombre?" · "+l.dir:"")).slice(0,140);$("#res").textContent="";ubiForm()};c.appendChild(b)});
+}
+$("#l-chk").onchange=()=>{$("#l-nom").hidden=!$("#l-chk").checked;if($("#l-chk").checked)$("#l-nom").focus()};
+function guardaLugar(){
+  if(F.lugar){const l=S.lugares.find(x=>x.id===F.lugar);if(l&&!F.id){l.usos=(l.usos||0)+1;toco(l)}return}
+  if(!$("#l-chk").checked)return;
+  const nom=($("#l-nom").value.trim()||F.dir.split(",")[0]||F.titulo).slice(0,40);
+  const l={id:"L"+uid(),nombre:nom,lat:F.lat,lng:F.lng,dir:F.dir,usos:1};S.lugares.push(l);toco(l);
+  F.dir=(nom+(F.dir&&F.dir!==nom?" · "+F.dir:"")).slice(0,140);
+}
 $("#sh-x").onclick=()=>{$("#sheet").hidden=true;F=null};
 $("#form").addEventListener("submit",e=>e.preventDefault());
 $("#b-pick").onclick=()=>{leer();picking=true;$("#sheet").hidden=true;$("#pick").hidden=false;$("#card").hidden=true;ver("mapa")};
 $("#pick-x").onclick=()=>{picking=false;$("#pick").hidden=true;$("#sheet").hidden=false;tarjeta()};
-function finPick(lat,lng){picking=false;$("#pick").hidden=true;tarjeta();F.lat=lat;F.lng=lng;F.dir="";ubiForm();$("#sheet").hidden=false;
+function finPick(lat,lng){picking=false;$("#pick").hidden=true;tarjeta();F.lat=lat;F.lng=lng;F.dir="";F.lugar=null;ubiForm();$("#sheet").hidden=false;
   fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=es&lat="+lat+"&lon="+lng).then(r=>r.json()).then(j=>{
     if(!F||F.lat!==lat||!j||!j.address)return;const a=j.address;
     F.dir=[[a.road,a.house_number].filter(Boolean).join(" "),a.suburb||a.neighbourhood,a.city||a.town||a.village].filter(Boolean).join(", ").slice(0,140);ubiForm()}).catch(()=>{});}
@@ -428,7 +491,7 @@ async function buscar(){
   const q=$("#f-busca").value.trim(),r=$("#res");if(q.length<3)return;r.textContent="Buscando…";
   try{const j=await (await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&countrycodes=uy&q="+encodeURIComponent(q))).json();
     r.textContent="";if(!j.length){r.textContent="No encontré ese lugar. Probá con calle y ciudad, o marcalo en el mapa.";return}
-    j.forEach(x=>{const b=el("button","",x.display_name);b.type="button";b.onclick=()=>{F.lat=+x.lat;F.lng=+x.lon;F.dir=String(x.display_name).split(",").slice(0,3).join(",").slice(0,140);r.textContent="";ubiForm();if(map)map.jumpTo({center:[F.lng,F.lat],zoom:15})};r.appendChild(b)});
+    j.forEach(x=>{const b=el("button","",x.display_name);b.type="button";b.onclick=()=>{F.lugar=null;F.lat=+x.lat;F.lng=+x.lon;F.dir=String(x.display_name).split(",").slice(0,3).join(",").slice(0,140);r.textContent="";ubiForm();if(map)map.jumpTo({center:[F.lng,F.lat],zoom:15})};r.appendChild(b)});
   }catch(e){r.textContent="No se pudo buscar. Marcá el lugar en el mapa."}
 }
 $("#b-busca").onclick=buscar;$("#f-busca").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscar()}});
@@ -438,9 +501,9 @@ $("#b-guardar").onclick=()=>{
   if(F.tipo==="dia"&&!F.fecha){er.textContent="Elegí la fecha del día.";return}
   if(F.lat==null){er.textContent="Falta la ubicación: buscá la dirección o marcala en el mapa.";return}
   if(!F.cat)F.cat=F.tipo==="dia"?"fecha":"otro";
-  S.me=F.de;S.pareja=F.para;
-  if(F.id){const i=S.items.findIndex(x=>x.id===F.id);if(i>=0)S.items[i]=F}else{F.id=uid();F.hecho=false;F.creado=Date.now();S.items.push(F)}
-  const id=F.id;F=null;save();$("#sheet").hidden=true;ver("mapa");selecc(id);
+  guardaLugar();delete F.lugar;
+  if(F.id){const i=S.items.findIndex(x=>x.id===F.id);if(i>=0)S.items[i]=F}else{F.id=uid();F.hecho=false;F.creado=Date.now();F.de=S.me;F.para=S.pareja;S.items.push(F)}
+  const id=F.id,o=F;F=null;toco(o);$("#sheet").hidden=true;ver("mapa");selecc(id);
 };
 $("#b-nueva").onclick=()=>abrirForm(null);
 
@@ -454,15 +517,102 @@ function compartir(it){
   dialogo("Compartir","Mandale este link. Al abrirlo, le aparece en su mapa.",[["Copiar link",copia,"pri",true],["Cerrar"]],url);
 }
 function recibir(){
+  const p=/^#p=([A-Za-z0-9-]{10,12})$/.exec(location.hash);
+  if(p){try{history.replaceState(null,"",location.pathname)}catch(e){}
+    const c=normCod(p[1]);if(!c){toast("Ese código no es válido");return}
+    if(S.code===c){abrirPj();return}
+    dialogo("Enlazar pareja",S.code?"Ya tenés otro código. ¿Cambiarlo por el que te mandaron?":"Te mandaron un código de pareja. Al aceptar, las misiones, los días y los lugares se comparten entre los dos.",[["Enlazar",()=>{enlazar(c);abrirPj()},"pri"],["Ahora no"]]);return}
   const m=/^#m=([\w-]+)$/.exec(location.hash);if(!m)return;
   let it=null;try{it=limpiar(JSON.parse(b64d(m[1])))}catch(e){}
   try{history.replaceState(null,"",location.pathname)}catch(e){}
   if(!it){toast("Ese link no trae una misión válida");return}
-  if(S.items.some(i=>i.id===it.id)){selecc(it.id);return}
+  if(vivos().some(i=>i.id===it.id)){selecc(it.id);return}
   dialogo(it.tipo==="dia"?"Nuevo día":"Nueva misión",(it.de?it.de+" te mandó: ":"Te mandaron: ")+"«"+it.titulo+"»"+(it.fecha?" · "+fechaTxt(it):""),
-    [["Aceptar",()=>{S.items.push(it);save();ver("mapa");selecc(it.id)},"pri"],["Ignorar"]]);
+    [["Aceptar",()=>{S.items=S.items.filter(i=>i.id!==it.id);S.items.push(it);toco(it);ver("mapa");selecc(it.id)},"pri"],["Ignorar"]]);
 }
 window.addEventListener("hashchange",recibir);
+
+/* ---------- pareja y sincronización ---------- */
+const NT="https://ntfy.sh/misiones-";
+let es=null,ultInv=0,sucio=false,ultOk=0,enVivo=false;
+const porId=id=>(id[0]==="L"?S.lugares:S.items).find(x=>x.id===id);
+function pub(o){if(!S.code)return;o.f=S.dev;const b=JSON.stringify(o);if(b.length>3600)return;fetch(NT+S.code,{method:"POST",body:b}).catch(()=>{})}
+function toco(o){o.upd=Date.now();save();pub({k:"i",d:o})}
+const seg=o=>Math.floor((o.upd||0)/1000);
+function inventario(forzar){
+  if(!S.code||(!forzar&&Date.now()-ultInv<60000))return;ultInv=Date.now();
+  const a=S.items.concat(S.lugares).sort((x,y)=>(y.upd||0)-(x.upd||0)),m={};let p=0;
+  a.forEach((o,i)=>{if(i<140)m[o.id]=seg(o).toString(36);else p=1});
+  pub(p?{k:"v",m,p}:{k:"v",m});if(S.me)pub({k:"n",me:S.me});
+}
+function sano(d){
+  if(!d||typeof d!=="object"||typeof d.id!=="string"||!d.id||d.id.length>30)return null;const upd=Number(d.upd)||0;
+  if(d.id[0]==="L"){const lat=Number(d.lat),lng=Number(d.lng);if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
+    return {id:d.id,nombre:String(d.nombre||"Lugar").slice(0,40),lat,lng,dir:String(d.dir||"").slice(0,140),usos:Math.max(0,Math.min(9999,Number(d.usos)||0)),upd,del:!!d.del}}
+  const it=limpiar(d);if(!it)return null;it.id=d.id;it.hecho=!!d.hecho;it.upd=upd;it.del=!!d.del;it.creado=Number(d.creado)||upd;return it;
+}
+function recibe(raw,vivo){
+  let o;try{o=JSON.parse(raw)}catch(e){return}
+  if(!o||typeof o!=="object"||o.f===S.dev)return;
+  if(o.k==="i"){const n=sano(o.d);if(!n)return;const arr=n.id[0]==="L"?S.lugares:S.items,i=arr.findIndex(x=>x.id===n.id);
+    if(i<0){arr.push(n);sucio=true;if(vivo&&!n.del&&n.id[0]!=="L")toast((n.tipo==="dia"?"Nuevo día: ":"Nueva misión: ")+n.titulo)}
+    else if((arr[i].upd||0)<n.upd){arr[i]=n;sucio=true}}
+  else if(o.k==="v"&&o.m&&typeof o.m==="object"){
+    let n=0,falta=false;
+    S.items.concat(S.lugares).forEach(x=>{const su=o.m[x.id];if(n<25&&(su==null?!o.p:parseInt(su,36)<seg(x))){n++;setTimeout(()=>pub({k:"i",d:x}),n*400)}});
+    for(const id in o.m){const x=porId(id);if(!x||seg(x)<parseInt(o.m[id],36)){falta=true;break}}
+    if(falta)setTimeout(()=>inventario(),1500);
+  }
+  else if(o.k==="n"&&typeof o.me==="string"){const nm=o.me.trim().slice(0,30);if(nm&&S.pareja!==nm){S.pareja=nm;sucio=true}}
+}
+function listo(){if(sucio){sucio=false;save();pintar();if(!$("#pj").hidden)pintaPj()}}
+async function ponerse(){
+  if(!S.code)return;
+  try{const t=await (await fetch(NT+S.code+"/json?poll=1&since="+(S.visto?S.visto-30:"12h"),{cache:"no-store"})).text();
+    t.split("\n").forEach(l=>{if(!l)return;try{const m=JSON.parse(l);if(m.event==="message"){if(m.time>S.visto)S.visto=m.time;recibe(m.message,false)}}catch(e){}});
+    ultOk=Date.now();save();listo();
+  }catch(e){}
+  inventario();escuchar();estado();
+}
+function escuchar(){
+  if(!S.code||!window.EventSource)return;if(es)es.close();
+  es=new EventSource(NT+S.code+"/sse");
+  es.onopen=()=>{enVivo=true;estado()};es.onerror=()=>{enVivo=false;estado()};
+  es.onmessage=e=>{try{const m=JSON.parse(e.data);if(m.event!=="message")return;if(m.time>S.visto)S.visto=m.time;recibe(m.message,true);ultOk=Date.now();listo();estado()}catch(x){}};
+}
+document.addEventListener("visibilitychange",()=>{if(!document.hidden)ponerse()});
+const ABC="abcdefghjkmnpqrstuvwxyz23456789";
+function nuevoCod(){const a=new Uint8Array(10);crypto.getRandomValues(a);return Array.from(a,x=>ABC[x%ABC.length]).join("")}
+function normCod(t){const c=String(t||"").toLowerCase().replace(/[^a-z0-9]/g,"");return c.length===10?c:""}
+const verCod=c=>(c.slice(0,5)+"-"+c.slice(5)).toUpperCase();
+function enlazar(c){S.code=c;S.visto=0;save();ultInv=0;ponerse().then(()=>inventario(true));pintaPj()}
+function estado(){
+  $("#pj-dot").hidden=!S.code;const e=$("#pj-est");if(!e||!S.code)return;
+  e.textContent=(enVivo?"Conectado. ":"")+(ultOk?"Última sincronización "+new Date(ultOk).toLocaleTimeString([], {hour:"2-digit",minute:"2-digit"})+".":"Todavía sin sincronizar.");
+}
+function compCod(){
+  const url=location.origin+location.pathname+"#p="+S.code,txt="Enlazate conmigo en Misiones. Código: "+verCod(S.code);
+  if(navigator.share){navigator.share({title:"Misiones",text:txt,url}).catch(()=>{});return}
+  dialogo("Código de pareja","Mandale este link. Al abrirlo quedan enlazados. Código: "+verCod(S.code),[["Copiar link",()=>navigator.clipboard.writeText(url).then(()=>toast("Link copiado")).catch(()=>{$("#d-in").select()}),"pri",true],["Cerrar"]],url);
+}
+function pintaPj(){
+  $("#pj-no").hidden=!!S.code;$("#pj-si").hidden=!S.code;if(S.code)$("#pj-code").textContent=verCod(S.code);
+  if(document.activeElement!==$("#p-pa"))$("#p-pa").value=S.pareja;
+  const r=$("#pj-lug");r.textContent="";const L=lugs();
+  if(!L.length)r.appendChild(el("p","nota","Todavía no guardaron lugares. Al crear una misión, marcá «Guardar en nuestros lugares» y queda para los dos."));
+  L.forEach(l=>{const d=el("div","lrow"),t=el("div","",l.nombre);t.appendChild(el("small","",(l.usos||0)+(l.usos===1?" vez":" veces")+(l.dir?" · "+l.dir:"")));d.appendChild(t);
+    const b=el("button","btn ghost dan","Quitar");b.type="button";b.onclick=()=>{l.del=true;toco(l);pintaPj()};d.appendChild(b);r.appendChild(d)});
+  estado();
+}
+function abrirPj(){$("#p-me").value=S.me;$("#p-pa").value=S.pareja;$("#pj-in").value="";$("#pj-err").textContent="";pintaPj();$("#pj").hidden=false}
+function nombres(){const me=$("#p-me").value.trim(),pa=$("#p-pa").value.trim(),camb=me!==S.me;S.me=me;S.pareja=pa;save();if(camb&&me)pub({k:"n",me})}
+$("#b-pj").onclick=abrirPj;
+$("#pj-f").addEventListener("submit",e=>e.preventDefault());
+$("#pj-x").onclick=$("#pj-ok").onclick=()=>{nombres();$("#pj").hidden=true;pintar()};
+$("#pj-crear").onclick=()=>{nombres();enlazar(nuevoCod());compCod()};
+$("#pj-unir").onclick=()=>{const c=normCod($("#pj-in").value);if(!c){$("#pj-err").textContent="El código tiene 10 letras y números. Revisalo o pedile el link a tu pareja.";return}$("#pj-err").textContent="";nombres();enlazar(c)};
+$("#pj-comp").onclick=compCod;
+$("#pj-des").onclick=()=>dialogo("¿Desenlazar?","Este dispositivo deja de compartir con tu pareja. Lo que ya está guardado acá se queda.",[["Desenlazar",()=>{S.code="";S.visto=0;save();if(es){es.close();es=null}enVivo=false;pintaPj()},"dan"],["Cancelar"]]);
 
 /* ---------- diálogo, aviso, ubicación ---------- */
 function dialogo(h,p,acts,link){
@@ -479,7 +629,8 @@ $("#b-yo").onclick=()=>{
     pintar()},()=>toast("No pude ver tu ubicación. Dale permiso en el navegador."),{enableHighAccuracy:true,timeout:10000});
 };
 
-initMap();pintar();recibir();
+initMap();pintar();estado();recibir();ponerse();
+if(!S.me&&!location.hash&&!S.items.length)abrirPj();
 </script>
 </body>
 </html>
