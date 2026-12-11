@@ -560,22 +560,37 @@ function sugerencia(f){
 async function buscarEn(q,r,elegir,suave){
   if(q.length<3){if(suave)r.textContent="";return}
   const n=++nBusca;if(!r.childElementCount)r.textContent="Buscando…";
-  const c=map?map.getCenter():{lat:-34.9,lng:-56.16};
-  const base="https://photon.komoot.io/api/?limit=7&lat="+c.lat.toFixed(3)+"&lon="+c.lng.toFixed(3)+"&q="+encodeURIComponent(q);
+  const c=yo||(map?map.getCenter():{lat:-34.9,lng:-56.16});
+  const P="https://photon.komoot.io/api/?limit=10&lat="+c.lat.toFixed(3)+"&lon="+c.lng.toFixed(3),UY="&bbox=-58.6,-35.2,-53.0,-30.0";
+  const pide=async u=>((await (await fetch(u)).json()).features||[]);
+  const plano=t=>String(t||"").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g,"");
+  const cerca=(a,b)=>dist(c,{lat:a.geometry.coordinates[1],lng:a.geometry.coordinates[0]})-dist(c,{lat:b.geometry.coordinates[1],lng:b.geometry.coordinates[0]});
+  const uy=f=>(f.properties||{}).countrycode==="UY";
   let its=[];
-  try{let j=await (await fetch(base+"&bbox=-58.6,-35.2,-53.0,-30.0")).json();
-    if(!(j.features||[]).length)j=await (await fetch(base)).json();
-    its=(j.features||[]).map(sugerencia).filter(Boolean);
+  try{
+    const m=/^(.*\D)\s+(\d{1,5})\s*$/.exec(q);
+    if(m){
+      const pal=plano(m[1]).split(/\s+/).filter(w=>w.length>2);
+      const [a,b]=await Promise.all([pide(P+UY+"&q="+encodeURIComponent(q)),pide(P+UY+"&osm_tag=highway&q="+encodeURIComponent(m[1].trim()))]);
+      const casas=a.filter(f=>{const p=f.properties||{},nom=plano(p.street||p.name);return uy(f)&&String(p.housenumber||"")===m[2]&&pal.every(w=>nom.indexOf(w)>=0)}).sort(cerca).map(sugerencia).filter(Boolean);
+      const calles=b.filter(uy).sort(cerca).map(sugerencia).filter(Boolean).map(x=>{x.sub=(x.sub?x.sub+" · ":"")+"sin número exacto";return x});
+      its=casas.concat(calles);
+    }else{
+      let f=(await pide(P+UY+"&q="+encodeURIComponent(q))).filter(uy);
+      if(!f.length)f=await pide(P+"&q="+encodeURIComponent(q));
+      its=f.map(sugerencia).filter(Boolean);
+    }
   }catch(e){
     try{const j=await (await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&countrycodes=uy&q="+encodeURIComponent(q))).json();
       its=j.map(x=>{const a=String(x.display_name).split(",");return {t:a[0],sub:a.slice(1,4).join(",").trim(),lat:+x.lat,lon:+x.lon}});
     }catch(e2){if(n===nBusca)r.textContent="No se pudo buscar. Revisá la conexión o marcá el lugar en el mapa.";return}
   }
+  its=its.slice(0,8);
   if(n!==nBusca)return;
   r.textContent="";const vistos=new Set();
   its.forEach(x=>{const k=x.t+"|"+x.sub;if(vistos.has(k))return;vistos.add(k);
     const b=el("button");b.type="button";b.appendChild(el("b","",x.t));if(x.sub)b.appendChild(el("small","",x.sub));
-    b.onclick=()=>{nBusca++;r.textContent="";elegir({lat:x.lat,lon:x.lon,display_name:x.t+(x.sub?", "+x.sub:"")})};r.appendChild(b)});
+    b.onclick=()=>{nBusca++;r.textContent="";elegir({lat:x.lat,lon:x.lon,display_name:x.t+(x.sub?", "+x.sub.replace(" · sin número exacto",""):"")})};r.appendChild(b)});
   if(!r.childElementCount)r.textContent="No encontré esa dirección. Probá con calle, número y ciudad.";
 }
 const espera=(fn,ms)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
