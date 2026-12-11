@@ -163,6 +163,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .pr{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--aqua);color:var(--navy);border:2px solid #fff;display:grid;place-items:center;font:700 15px/1 var(--disp);box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .lrow b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--aqua);color:var(--navy);display:grid;place-items:center;font:700 15px/1 var(--disp)}
 .lrow input{min-height:40px;padding:6px 10px}
+.res button b{display:block;font-weight:600;font-size:15px}.res button small{display:block;color:var(--mut);margin-top:2px}
 </style>
 </head>
 <body>
@@ -216,7 +217,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
         <div id="ubi-ok" class="ok" hidden></div>
         <label class="chk" id="l-save" hidden><input type="checkbox" id="l-chk"><span>Guardar en nuestros lugares</span></label>
         <input type="text" id="l-nom" maxlength="40" placeholder="Nombre del lugar, por ejemplo: Casa" autocomplete="off" hidden>
-        <div style="display:flex;gap:8px"><input type="search" id="f-busca" placeholder="Buscar dirección o lugar" autocomplete="off"><button type="button" class="btn" id="b-busca">Buscar</button></div>
+        <div style="display:flex;gap:8px"><input type="search" id="f-busca" placeholder="Escribí calle y número, o un lugar" autocomplete="off"><button type="button" class="btn" id="b-busca">Buscar</button></div>
         <div class="res" id="res"></div>
         <button type="button" class="btn aq" id="b-pick">Marcar en el mapa</button>
       </div>
@@ -459,6 +460,7 @@ function tarjeta(){
   bt(it.hecho?"Marcar pendiente":"Cumplida",()=>{it.hecho=!it.hecho;toco(it);pintar();if(it.hecho)toast(it.tipo==="mision"?"Misión cumplida +♥":"Listo")},it.tipo==="dia"?"aq":"pri");
   if(it.fecha)lk("Google Calendar",calUrl(it));
   lk("Cómo llegar",gmUrl(it));
+  lk("Waze","https://waze.com/ul?ll="+ll(it)+"&navigate=yes");
   bt("Compartir",()=>compartir(it));
   bt("Editar",()=>abrirForm(it),"ghost");
   bt("Borrar",()=>dialogo("¿Borrar?","Se borra «"+it.titulo+"»"+(S.code?" para los dos":"")+". No se puede deshacer.",[["Borrar",()=>{it.del=true;sel=null;toco(it);pintar()},"dan"],["Cancelar"]]),"ghost dan");
@@ -547,16 +549,39 @@ function finPick(lat,lng){picking=false;$("#pick").hidden=true;tarjeta();
   fetch("https://nominatim.openstreetmap.org/reverse?format=jsonv2&zoom=18&accept-language=es&lat="+lat+"&lon="+lng).then(r=>r.json()).then(j=>{
     if(!F||F.lat!==lat||!j||!j.address)return;const a=j.address;
     F.dir=[[a.road,a.house_number].filter(Boolean).join(" "),a.suburb||a.neighbourhood,a.city||a.town||a.village].filter(Boolean).join(", ").slice(0,140);ubiForm()}).catch(()=>{});}
-async function buscarEn(q,r,elegir){
-  if(q.length<3)return;r.textContent="Buscando…";
-  try{const j=await (await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&countrycodes=uy,ar,br&q="+encodeURIComponent(q))).json();
-    r.textContent="";if(!j.length){r.textContent="No encontré ese lugar. Probá con calle y ciudad, o marcalo en el mapa.";return}
-    j.forEach(x=>{const b=el("button","",x.display_name);b.type="button";b.onclick=()=>{r.textContent="";elegir(x)};r.appendChild(b)});
-  }catch(e){r.textContent="No se pudo buscar. Marcá el lugar en el mapa."}
+let nBusca=0;
+function sugerencia(f){
+  const p=f.properties||{},g=(f.geometry||{}).coordinates||[];if(!isFinite(g[0])||!isFinite(g[1]))return null;
+  const calle=p.street?[p.street,p.housenumber].filter(Boolean).join(" "):"";
+  const t=p.name&&p.housenumber&&!p.street?p.name+" "+p.housenumber:(p.name||calle||p.city||"");if(!t)return null;
+  const sub=[];[p.name&&calle&&calle!==p.name?calle:"",p.district||p.locality,p.city||p.town||p.village,p.state].forEach(x=>{if(x&&x!==t&&sub.indexOf(x)<0)sub.push(x)});
+  return {t:String(t),sub:sub.join(", "),lat:g[1],lon:g[0]};
 }
-const buscar=()=>buscarEn($("#f-busca").value.trim(),$("#res"),x=>{F.lugar=null;F.lat=+x.lat;F.lng=+x.lon;F.dir=String(x.display_name).split(",").slice(0,3).join(",").slice(0,140);ubiForm();if(map)map.jumpTo({center:[F.lng,F.lat],zoom:15})});
-const buscarP=()=>buscarEn($("#f-pbusca").value.trim(),$("#pres"),x=>{if(F.paradas.length<8)F.paradas.push({n:String(x.display_name).split(",")[0].slice(0,40),lat:+x.lat,lng:+x.lon});$("#f-pbusca").value="";paradasForm()});
-$("#b-pbusca").onclick=buscarP;$("#f-pbusca").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscarP()}});
+async function buscarEn(q,r,elegir,suave){
+  if(q.length<3){if(suave)r.textContent="";return}
+  const n=++nBusca;if(!r.childElementCount)r.textContent="Buscando…";
+  const c=map?map.getCenter():{lat:-34.9,lng:-56.16};
+  const base="https://photon.komoot.io/api/?limit=7&lat="+c.lat.toFixed(3)+"&lon="+c.lng.toFixed(3)+"&q="+encodeURIComponent(q);
+  let its=[];
+  try{let j=await (await fetch(base+"&bbox=-58.6,-35.2,-53.0,-30.0")).json();
+    if(!(j.features||[]).length)j=await (await fetch(base)).json();
+    its=(j.features||[]).map(sugerencia).filter(Boolean);
+  }catch(e){
+    try{const j=await (await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=5&accept-language=es&countrycodes=uy&q="+encodeURIComponent(q))).json();
+      its=j.map(x=>{const a=String(x.display_name).split(",");return {t:a[0],sub:a.slice(1,4).join(",").trim(),lat:+x.lat,lon:+x.lon}});
+    }catch(e2){if(n===nBusca)r.textContent="No se pudo buscar. Revisá la conexión o marcá el lugar en el mapa.";return}
+  }
+  if(n!==nBusca)return;
+  r.textContent="";const vistos=new Set();
+  its.forEach(x=>{const k=x.t+"|"+x.sub;if(vistos.has(k))return;vistos.add(k);
+    const b=el("button");b.type="button";b.appendChild(el("b","",x.t));if(x.sub)b.appendChild(el("small","",x.sub));
+    b.onclick=()=>{nBusca++;r.textContent="";elegir({lat:x.lat,lon:x.lon,display_name:x.t+(x.sub?", "+x.sub:"")})};r.appendChild(b)});
+  if(!r.childElementCount)r.textContent="No encontré esa dirección. Probá con calle, número y ciudad.";
+}
+const espera=(fn,ms)=>{let t;return()=>{clearTimeout(t);t=setTimeout(fn,ms)}};
+const buscar=s=>buscarEn($("#f-busca").value.trim(),$("#res"),x=>{F.lugar=null;F.lat=+x.lat;F.lng=+x.lon;F.dir=String(x.display_name).split(",").slice(0,3).join(",").slice(0,140);ubiForm();if(map)map.jumpTo({center:[F.lng,F.lat],zoom:15})},s===true);
+const buscarP=s=>buscarEn($("#f-pbusca").value.trim(),$("#pres"),x=>{if(F.paradas.length<8)F.paradas.push({n:String(x.display_name).split(",")[0].slice(0,40),lat:+x.lat,lng:+x.lon});$("#f-pbusca").value="";paradasForm()},s===true);
+$("#b-pbusca").onclick=buscarP;$("#f-pbusca").addEventListener("input",espera(()=>buscarP(true),350));$("#f-busca").addEventListener("input",espera(()=>buscar(true),350));$("#f-pbusca").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscarP()}});
 $("#b-busca").onclick=buscar;$("#f-busca").addEventListener("keydown",e=>{if(e.key==="Enter"){e.preventDefault();buscar()}});
 $("#b-guardar").onclick=()=>{
   leer();const er=$("#f-err");
