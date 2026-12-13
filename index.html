@@ -8,6 +8,9 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="Misiones">
 <meta name="theme-color" content="#0e1736">
+<link rel="apple-touch-icon" href="icon-180.png">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700&family=Barlow:wght@400;500;600&display=swap" rel="stylesheet">
 <link href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" rel="stylesheet">
@@ -158,12 +161,20 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 .code{font:700 34px/1 var(--disp);letter-spacing:.14em;color:var(--pink)}
 .lrow{display:flex;align-items:center;gap:10px;background:var(--navy2);border:1px solid var(--line);border-radius:8px;padding:8px 12px}
 .lrow div{flex:1;min-width:0;overflow-wrap:anywhere}.lrow small{display:block;color:var(--mut)}
-#pj{z-index:11}
+#pj,#pr{z-index:11}
 .mk.grp{color:#fff;border-color:var(--pink);font:700 21px/1 var(--disp)}
 .pr{position:absolute;width:26px;height:26px;border-radius:50%;background:var(--aqua);color:var(--navy);border:2px solid #fff;display:grid;place-items:center;font:700 15px/1 var(--disp);box-shadow:0 3px 8px rgba(0,0,0,.35)}
 .lrow b{flex:none;width:26px;height:26px;border-radius:50%;background:var(--aqua);color:var(--navy);display:grid;place-items:center;font:700 15px/1 var(--disp)}
 .lrow input{min-height:40px;padding:6px 10px}
 .res button b{display:block;font-weight:600;font-size:15px}.res button small{display:block;color:var(--mut);margin-top:2px}
+button.pill{color:var(--txt)}
+.marc{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.marc div{background:var(--navy2);border:1px solid var(--line);border-top:4px solid var(--pink);padding:12px;border-radius:4px 4px 10px 10px}
+.marc div+div{border-top-color:var(--aqua)}
+.marc small{display:block;color:var(--mut);font:600 13px/1 var(--disp);letter-spacing:.12em;text-transform:uppercase;overflow-wrap:anywhere}
+.marc b{display:block;font:700 40px/1.1 var(--disp);font-variant-numeric:tabular-nums}
+input[type=number]{width:86px;min-height:46px;padding:10px 12px;background:var(--navy2);border:1px solid var(--line);border-radius:6px;font-size:16px}
+.btn[disabled]{opacity:.45;cursor:default}
 </style>
 </head>
 <body>
@@ -171,7 +182,7 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
 
 <div class="top">
   <div class="brand">Misio<b>nes</b></div>
-  <div class="pill" title="Misiones cumplidas"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg><span id="pts">0</span></div>
+  <button class="pill" id="b-pts" aria-label="Corazones y premios"><svg viewBox="0 0 24 24"><path d="M12 21s-8-5.2-8-11.2A4.6 4.6 0 0 1 12 7a4.6 4.6 0 0 1 8 2.8C20 15.8 12 21 12 21z"/></svg><span id="pts">0</span></button>
   <button class="iconbtn" id="b-pj" aria-label="Pareja y código"><svg viewBox="0 0 24 24"><circle cx="8" cy="9" r="3"/><circle cx="16" cy="9" r="3"/><path d="M2.5 19c.6-3 2.8-4.5 5.5-4.5s4.9 1.500 5.500 4.500M13.500 15c.8-.3 1.600-.5 2.500-.5 2.700 0 4.900 1.500 5.500 4.500"/></svg><i class="dot" id="pj-dot" hidden></i></button>
   <button class="iconbtn" id="b-yo" aria-label="Ver mi ubicación"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></svg></button>
 </div>
@@ -210,6 +221,8 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
       <label class="fld"><span>Hora <em>(opcional)</em></span><input type="time" id="f-hora"></label>
     </div>
     <label class="fld" id="w-fin" hidden><span>Hasta <em>(opcional, si son varios días)</em></span><input type="date" id="f-fin"></label>
+    <div><div class="lbl" style="margin-bottom:6px">Se repite</div><div class="chips" id="reps"></div></div>
+    <div id="w-pts"><div class="lbl" style="margin-bottom:6px">Cuánto vale</div><div class="chips" id="ptsc"></div></div>
     <div>
       <div class="lbl" style="margin-bottom:6px">Ubicación</div>
       <div class="ubi">
@@ -265,6 +278,22 @@ input[type=date],input[type=time]{-webkit-appearance:none;appearance:none;min-wi
   <div class="foot"><button class="btn pri" id="pj-ok">Listo</button></div>
 </section>
 
+<section class="sheet" id="pr" hidden>
+  <header><div><small>Corazones</small><h1>Premios</h1></div><button class="x" id="pr-x" aria-label="Cerrar">×</button></header>
+  <form id="pr-f" novalidate>
+    <div class="marc" id="pr-m"></div>
+    <p class="nota">Cada misión cumplida suma sus corazones a quien la hizo. Los premios se pagan con esos corazones.</p>
+    <div>
+      <div class="lbl" style="margin-bottom:6px">Premios</div>
+      <div class="rows" id="pr-l" style="margin:0 0 10px"></div>
+      <div style="display:flex;gap:8px"><input type="text" id="pr-n" maxlength="40" placeholder="Por ejemplo: elijo la película" autocomplete="off"><input type="number" id="pr-c" min="1" max="999" value="10" aria-label="Costo en corazones"><button type="button" class="btn" id="pr-add">Agregar</button></div>
+      <div class="err" id="pr-err" role="alert"></div>
+    </div>
+    <div><div class="lbl" style="margin-bottom:6px">Últimos canjes</div><div class="rows" id="pr-h" style="margin:0"></div></div>
+  </form>
+  <div class="foot"><button class="btn pri" id="pr-ok">Listo</button></div>
+</section>
+
 <div class="dlg" id="dlg" hidden><div><h3 id="d-h"></h3><p id="d-p"></p><input type="text" id="d-in" readonly hidden><div class="acts" id="d-a"></div></div></div>
 <div class="toast" id="toast" hidden role="status"></div>
 
@@ -299,15 +328,27 @@ const HEART='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s-8-5.2-
 const el=(tag,cls,txt)=>{const e=document.createElement(tag);if(cls)e.className=cls;if(txt!=null)e.textContent=txt;return e};
 
 /* ---------- datos ---------- */
-let S={items:[],lugares:[],me:"",pareja:"",filtro:"pend",code:"",dev:"",visto:0};
+let S={items:[],lugares:[],premios:[],canjes:[],me:"",pareja:"",filtro:"pend",code:"",dev:"",visto:0};
 try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&Array.isArray(r.items))S=Object.assign(S,r)}catch(e){}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){toast("No se pudo guardar en este navegador")}};
 const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
-if(!Array.isArray(S.lugares))S.lugares=[];
+if(!Array.isArray(S.lugares))S.lugares=[];if(!Array.isArray(S.premios))S.premios=[];if(!Array.isArray(S.canjes))S.canjes=[];
 if(!S.dev)S.dev=uid();
 S.items.forEach(i=>{if(!i.upd)i.upd=i.creado||Date.now()});
-{const viejo=Date.now()-30*864e5,f=o=>!(o.del&&(o.upd||0)<viejo);S.items=S.items.filter(f);S.lugares=S.lugares.filter(f)}
+{const viejo=Date.now()-30*864e5,f=o=>!(o.del&&(o.upd||0)<viejo);S.items=S.items.filter(f);S.lugares=S.lugares.filter(f);S.premios=S.premios.filter(f)}
 const vivos=()=>S.items.filter(i=>!i.del);
+const caja=id=>id[0]==="L"?S.lugares:id[0]==="P"?S.premios:id[0]==="C"?S.canjes:S.items;
+const todo=()=>S.items.concat(S.lugares,S.premios,S.canjes);
+const mia=i=>i.dv?i.dv!==S.dev:i.de!==S.me;            // misión que me toca hacer a mí
+const gan=i=>(i.pts||1)*((i.hecho?1:0)+(i.veces||0));
+function puntos(){let a=0,b=0;vivos().forEach(i=>{if(i.tipo!=="mision")return;if(mia(i))a+=gan(i);else b+=gan(i)});
+  S.canjes.forEach(c=>{if(c.del)return;if(c.dev===S.dev)a-=c.costo;else b-=c.costo});return {yo:a,el:b}}
+const REP={sem:"cada semana",mes:"cada mes",anio:"cada año"};
+const hoyStr=()=>{const t=new Date();return t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())};
+function sigue(f,r){const [y,m,d]=f.split("-").map(Number);let t;
+  if(r==="sem")t=new Date(y,m-1,d+7);else if(r==="mes")t=new Date(y,m,Math.min(d,new Date(y,m+1,0).getDate()));else t=new Date(y+1,m-1,Math.min(d,new Date(y+1,m,0).getDate()));
+  return t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())}
+function fEf(it){let f=it.fecha;if(!f||!it.rep)return f;const h=hoyStr();let n=0;while(f<h&&n++<600)f=sigue(f,it.rep);return f}
 const lugs=()=>S.lugares.filter(l=>!l.del).sort((a,b)=>(b.usos||0)-(a.usos||0)||a.nombre.localeCompare(b.nombre));
 function limpiar(o){ // valida algo que llegó por link
   if(!o||typeof o!=="object")return null;
@@ -315,7 +356,7 @@ function limpiar(o){ // valida algo que llegó por link
   const lat=Number(o.lat),lng=Number(o.lng);
   if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
   const tit=s(o.titulo,60).trim(); if(!tit)return null;
-  return {id:s(o.id,24)||uid(),tipo:o.tipo==="dia"?"dia":"mision",de:s(o.de,30),para:s(o.para,30),titulo:tit,cat:I[o.cat]?o.cat:"otro",det:s(o.det,240),
+  return {id:s(o.id,24)||uid(),tipo:o.tipo==="dia"?"dia":"mision",de:s(o.de,30),para:s(o.para,30),titulo:tit,cat:I[o.cat]?o.cat:"otro",det:s(o.det,240),pts:Math.max(1,Math.min(5,Math.round(Number(o.pts)||1))),rep:REP[o.rep]?o.rep:"",veces:Math.max(0,Math.min(9999,Math.round(Number(o.veces)||0))),dv:s(o.dv,24),
     fecha:/^\d{4}-\d{2}-\d{2}$/.test(o.fecha)?o.fecha:"",fin:/^\d{4}-\d{2}-\d{2}$/.test(o.fin)&&o.fin>o.fecha?o.fin:"",
     paradas:Array.isArray(o.paradas)?o.paradas.slice(0,8).map(p=>({n:s(p&&p.n,40),lat:Number(p&&p.lat),lng:Number(p&&p.lng)})).filter(p=>isFinite(p.lat)&&isFinite(p.lng)&&Math.abs(p.lat)<=90&&Math.abs(p.lng)<=180):[],hora:/^\d{2}:\d{2}$/.test(o.hora)?o.hora:"",lat,lng,dir:s(o.dir,140),hecho:false,creado:Date.now()};
 }
@@ -324,9 +365,10 @@ const b64d=s=>decodeURIComponent(escape(atob(s.replace(/-/g,"+").replace(/_/g,"/
 
 /* ---------- fechas ---------- */
 const MES=["ene","feb","mar","abr","may","jun","jul","ago","set","oct","nov","dic"],DIA=["dom","lun","mar","mié","jue","vie","sáb"];
-function fechaTxt(it){
+const fechaTxt=it=>{const b=fechaBase(it);return b&&it.rep?b+" · "+REP[it.rep]:b};
+function fechaBase(it){
   if(!it.fecha)return "";
-  const [y,m,d]=it.fecha.split("-").map(Number),dt=new Date(y,m-1,d);
+  const [y,m,d]=fEf(it).split("-").map(Number),dt=new Date(y,m-1,d);
   const hoy=new Date();hoy.setHours(0,0,0,0);const ya=hoy.getFullYear();
   if(it.fin&&it.fin>it.fecha){const [y2,m2,d2]=it.fin.split("-").map(Number);
     return (m===m2&&y===y2?d+"–"+d2+" "+MES[m-1]:d+" "+MES[m-1]+" – "+d2+" "+MES[m2-1])+(y2!==ya?" "+y2:"")}
@@ -337,13 +379,14 @@ function fechaTxt(it){
 const p2=n=>String(n).padStart(2,"0");
 function calUrl(it){
   let dates;
-  const [y,m,d]=it.fecha.split("-").map(Number);
+  const [y,m,d]=fEf(it).split("-").map(Number);
   if(it.fin&&it.fin>it.fecha){const [y2,m2,d2]=it.fin.split("-").map(Number),b=new Date(y2,m2-1,d2+1);dates=""+y+p2(m)+p2(d)+"/"+b.getFullYear()+p2(b.getMonth()+1)+p2(b.getDate())}
   else if(it.hora){const [h,mi]=it.hora.split(":").map(Number);const a=new Date(y,m-1,d,h,mi),b=new Date(a.getTime()+36e5);
     const f=x=>x.getFullYear()+p2(x.getMonth()+1)+p2(x.getDate())+"T"+p2(x.getHours())+p2(x.getMinutes())+"00";dates=f(a)+"/"+f(b);}
   else{const b=new Date(y,m-1,d+1);dates=""+y+p2(m)+p2(d)+"/"+b.getFullYear()+p2(b.getMonth()+1)+p2(b.getDate());}
   const det=[it.det,it.tipo==="mision"&&it.de?"Misión de "+it.de:"",(it.paradas||[]).length?"Paradas: "+it.paradas.map(p=>p.n).join(" → "):"","Mapa: "+gmUrl(it)].filter(Boolean).join("\n");
   const q=new URLSearchParams({action:"TEMPLATE",text:(it.tipo==="mision"?"Misión: ":"")+it.titulo,dates,details:det,location:it.dir||(it.lat.toFixed(5)+","+it.lng.toFixed(5))});
+  if(it.rep)q.set("recur","RRULE:FREQ="+{sem:"WEEKLY",mes:"MONTHLY",anio:"YEARLY"}[it.rep]);
   if(it.hora&&!it.fin)q.set("ctz",Intl.DateTimeFormat().resolvedOptions().timeZone||"America/Montevideo");
   return "https://calendar.google.com/calendar/render?"+q;
 }
@@ -415,7 +458,7 @@ function marcadores(){
       extra.push(new maplibregl.Marker({element:e,anchor:"center"}).setLngLat([lng,lat]).addTo(map));return}
     const it=g[0].it,e=el("div","mk"+(it.tipo==="dia"?" dia":"")+(it.hecho?" hecho":"")+(sel===it.id?" sel":""));
     e.innerHTML=svg(it.cat)+'<span class="hb">'+HEART+'</span>';
-    const lb=yo?distTxt(dist(yo,it)):fechaTxt(it); if(lb)e.appendChild(el("span","lb",lb));
+    const lb=yo?distTxt(dist(yo,it)):fechaBase(it); if(lb)e.appendChild(el("span","lb",lb));
     e.setAttribute("role","button");e.setAttribute("aria-label",it.titulo);
     e.addEventListener("click",ev=>{ev.stopPropagation();if(!picking)selecc(it.id)});
     marks[it.id]=new maplibregl.Marker({element:e,anchor:"center"}).setLngLat([it.lng,it.lat]).addTo(map);
@@ -424,14 +467,23 @@ function marcadores(){
     e.addEventListener("click",ev=>{ev.stopPropagation();if(!picking)selecc(it.id)});
     extra.push(new maplibregl.Marker({element:e,anchor:"center"}).setLngLat([p.lng,p.lat]).addTo(map))}));
 }
+const rutas={};
+function ruta(it){
+  const k=[[it.lng,it.lat]].concat(it.paradas.map(p=>[p.lng,p.lat])).map(c=>c[0].toFixed(4)+","+c[1].toFixed(4)).join(";"),r=rutas[k];
+  if(r)return r===1?null:r;rutas[k]=1;
+  fetch("https://router.project-osrm.org/route/v1/driving/"+k+"?overview=simplified&geometries=geojson").then(x=>x.json()).then(j=>{
+    const o=j&&j.routes&&j.routes[0];if(!o||!o.geometry)return;rutas[k]={g:o.geometry,km:o.distance/1000,min:o.duration/60};lineas();tarjeta()}).catch(()=>{});
+  return null;
+}
 function lineas(){
   if(!map)return;
-  const fc={type:"FeatureCollection",features:vivos().filter(i=>(i.paradas||[]).length).map(i=>({type:"Feature",properties:{},geometry:{type:"LineString",coordinates:[[i.lng,i.lat]].concat(i.paradas.map(p=>[p.lng,p.lat]))}}))};
+  const fc={type:"FeatureCollection",features:vivos().filter(i=>(i.paradas||[]).length).map(i=>{const r=ruta(i);
+    return {type:"Feature",properties:{},geometry:r?r.g:{type:"LineString",coordinates:[[i.lng,i.lat]].concat(i.paradas.map(p=>[p.lng,p.lat]))}}})};
   try{const src=map.getSource("vj");if(src)src.setData(fc);else{map.addSource("vj",{type:"geojson",data:fc});
     map.addLayer({id:"vj",type:"line",source:"vj",layout:{"line-cap":"round","line-join":"round"},paint:{"line-color":"#0e1736","line-width":3.5,"line-dasharray":[0.2,2]}})}}catch(e){}
 }
 function pintar(){
-  $("#pts").textContent=vivos().filter(i=>i.hecho&&i.tipo==="mision").length;
+  $("#pts").textContent=puntos().yo;
   marcadores();lineas();lista();tarjeta();
 }
 function selecc(id){sel=id;pintar();if(id&&map){const it=S.items.find(i=>i.id===id);if(it)map.easeTo({center:[it.lng,it.lat],zoom:Math.max(map.getZoom(),14),offset:[0,-90]})}}
@@ -445,19 +497,22 @@ function tarjeta(){
   const hd=el("div","hd");hd.appendChild(el("span","ini",(it.tipo==="dia"?(it.para||it.titulo):(it.de||it.titulo)).trim().charAt(0)||"M"));
   hd.appendChild(el("h2","",it.titulo));
   const x=el("button","x","×");x.setAttribute("aria-label","Cerrar");x.onclick=()=>selecc(null);hd.appendChild(x);c.appendChild(hd);
-  if(it.tipo==="mision"&&it.de){const p=el("p","rw");p.appendChild(el("b","","+♥ "));p.appendChild(document.createTextNode(it.de+" lo apreciará."));c.appendChild(p)}
+  if(it.tipo==="mision"&&it.de){const p=el("p","rw");p.appendChild(el("b","","+"+(it.pts||1)+" ♥ "));p.appendChild(document.createTextNode(it.de+" lo apreciará."));c.appendChild(p)}
   if(it.tipo==="dia"&&it.para){c.appendChild(el("p","rw","Con "+it.para))}
   if(it.det)c.appendChild(el("p","",it.det));
   const m=el("div","meta");
   const ln=(k,t)=>{const d=el("div");d.innerHTML=svg(k);d.appendChild(el("span","",t));m.appendChild(d)};
   if(it.fecha)ln("reloj",fechaTxt(it));
-  if((it.paradas||[]).length)ln("viaje",[(it.dir||"Inicio").split(" · ")[0].split(",")[0]].concat(it.paradas.map(p=>p.n)).join(" → "));
+  if((it.paradas||[]).length){ln("viaje",[(it.dir||"Inicio").split(" · ")[0].split(",")[0]].concat(it.paradas.map(p=>p.n)).join(" → "));
+    const r=ruta(it);if(r)ln("recoger",Math.round(r.km)+" km por ruta · "+(r.min>=60?Math.floor(r.min/60)+" h ":"")+Math.round(r.min%60)+" min en auto")}
   ln("pin",(it.dir||"Punto marcado en el mapa")+(yo?" · "+distTxt(dist(yo,it)):""));
   c.appendChild(m);
   const a=el("div","acts");
   const lk=(t,href,cls)=>{const b=el("a","btn "+(cls||""),t);b.href=href;b.target="_blank";b.rel="noopener";a.appendChild(b)};
   const bt=(t,fn,cls)=>{const b=el("button","btn "+(cls||""),t);b.onclick=fn;a.appendChild(b)};
-  bt(it.hecho?"Marcar pendiente":"Cumplida",()=>{it.hecho=!it.hecho;toco(it);pintar();if(it.hecho)toast(it.tipo==="mision"?"Misión cumplida +♥":"Listo")},it.tipo==="dia"?"aq":"pri");
+  bt(it.hecho?"Marcar pendiente":"Cumplida",()=>{
+    if(it.rep&&it.fecha&&!it.hecho){it.veces=(it.veces||0)+1;it.fecha=sigue(fEf(it),it.rep);toco(it);pintar();toast((it.tipo==="mision"?"Hecha +"+(it.pts||1)+" ♥. ":"")+"Próxima: "+fechaBase(it));return}
+    it.hecho=!it.hecho;toco(it);pintar();if(it.hecho)toast(it.tipo==="mision"?"Misión cumplida +"+(it.pts||1)+" ♥":"Listo")},it.tipo==="dia"?"aq":"pri");
   if(it.fecha)lk("Google Calendar",calUrl(it));
   lk("Cómo llegar",gmUrl(it));
   lk("Waze","https://waze.com/ul?ll="+ll(it)+"&navigate=yes");
@@ -472,7 +527,7 @@ let vista="mapa";
 function lista(){
   const r=$("#rows");r.textContent="";
   let a=vivos().filter(i=>S.filtro==="todas"||(S.filtro==="hechas")===!!i.hecho);
-  a.sort((x,y)=>((x.fecha||"9999")+(x.hora||"")).localeCompare((y.fecha||"9999")+(y.hora||""))||x.creado-y.creado);
+  a.sort((x,y)=>((fEf(x)||"9999")+(x.hora||"")).localeCompare((fEf(y)||"9999")+(y.hora||""))||x.creado-y.creado);
   if(!a.length){const v=el("div","vacio");v.appendChild(el("b","",vivos().length?"Nada por acá":"Todavía no hay misiones"));
     v.appendChild(document.createTextNode(vivos().length?"Probá con otro filtro.":"Tocá «+ Nueva», escribí la misión o el día, marcá el lugar en el mapa y compartila."));r.appendChild(v);return}
   a.forEach(it=>{const b=el("button","row"+(it.tipo==="dia"?" dia":"")+(it.hecho?" hecho":""));
@@ -489,7 +544,7 @@ document.querySelectorAll("#filtros .chip").forEach(c=>c.setAttribute("aria-pres
 /* ---------- formulario ---------- */
 let F=null; // borrador
 function abrirForm(it){
-  F=it?Object.assign({},it):{id:null,tipo:"mision",de:S.me,para:S.pareja,titulo:"",cat:"",det:"",fecha:"",hora:"",fin:"",paradas:[],lat:null,lng:null,dir:""};
+  F=it?Object.assign({},it):{id:null,tipo:"mision",de:S.me,para:S.pareja,titulo:"",cat:"",det:"",fecha:"",hora:"",fin:"",paradas:[],pts:1,rep:"",lat:null,lng:null,dir:""};
   F.paradas=(F.paradas||[]).map(p=>Object.assign({},p));$("#f-fin").value=F.fin||"";$("#f-pbusca").value="";$("#pres").textContent="";
   $("#l-chk").checked=false;$("#l-nom").value="";$("#f-tit").value=F.titulo;$("#f-det").value=F.det;$("#f-fecha").value=F.fecha;$("#f-hora").value=F.hora;
   $("#f-busca").value="";$("#res").textContent="";$("#f-err").textContent="";
@@ -504,6 +559,10 @@ function tipoForm(){
   $("#l-fopt").textContent=d?"":"(opcional)";
   $("#b-guardar").className="btn "+(d?"aq":"pri");
   $("#w-fin").hidden=!d;$("#w-par").hidden=!(d&&F.cat==="viaje");paradasForm();
+  $("#w-pts").hidden=d;
+  const chips=(cont,ops,val,pon)=>{cont.textContent="";ops.forEach(([v,t])=>{const b=el("button","chip"+(d?" aq":""),t);b.type="button";b.setAttribute("aria-pressed",val===v);b.onclick=()=>{leer();pon(v);tipoForm()};cont.appendChild(b)})};
+  chips($("#reps"),[["","No"],["sem","Cada semana"],["mes","Cada mes"],["anio","Cada año"]],F.rep||"",v=>F.rep=v);
+  chips($("#ptsc"),[[1,"1 ♥"],[2,"2 ♥"],[3,"3 ♥"],[5,"5 ♥"]],F.pts||1,v=>F.pts=v);
   const c=$("#cats");c.textContent="";
   CATS[F.tipo].forEach(([k,t])=>{const b=el("button","chip"+(d?" aq":""));b.type="button";b.innerHTML=svg(k);b.appendChild(el("span","",t));b.setAttribute("aria-pressed",F.cat===k);
     b.onclick=()=>{F.cat=k;if(!$("#f-tit").value.trim()&&!d)$("#f-tit").value=t;tipoForm()};c.appendChild(b)});
@@ -605,17 +664,19 @@ $("#b-guardar").onclick=()=>{
   if(F.tipo!=="dia"){F.fin="";F.paradas=[]}else if(F.cat!=="viaje")F.paradas=[];
   if(F.fin&&F.fin<F.fecha){er.textContent="La fecha «Hasta» no puede ser anterior a la de salida.";return}
   if(F.fin===F.fecha)F.fin="";
+  if(F.tipo==="dia")F.pts=1;if(F.fin)F.rep="";
+  if(F.rep&&!F.fecha){er.textContent="Para que se repita, elegí la fecha de la primera vez.";return}
   if(F.lat==null){er.textContent="Falta la ubicación: buscá la dirección o marcala en el mapa.";return}
   if(!F.cat)F.cat=F.tipo==="dia"?"fecha":"otro";
   guardaLugar();delete F.lugar;
-  if(F.id){const i=S.items.findIndex(x=>x.id===F.id);if(i>=0)S.items[i]=F}else{F.id=uid();F.hecho=false;F.creado=Date.now();F.de=S.me;F.para=S.pareja;S.items.push(F)}
+  if(F.id){const i=S.items.findIndex(x=>x.id===F.id);if(i>=0)S.items[i]=F}else{F.id=uid();F.hecho=false;F.veces=0;F.dv=S.dev;F.creado=Date.now();F.de=S.me;F.para=S.pareja;S.items.push(F)}
   const id=F.id,o=F;F=null;toco(o);$("#sheet").hidden=true;ver("mapa");selecc(id);
 };
 $("#b-nueva").onclick=()=>abrirForm(null);
 
 /* ---------- compartir / recibir ---------- */
 function compartir(it){
-  const o={id:it.id,tipo:it.tipo,de:it.de,para:it.para,titulo:it.titulo,cat:it.cat,det:it.det,fecha:it.fecha,hora:it.hora,fin:it.fin||"",paradas:(it.paradas||[]).map(p=>({n:p.n,lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5)})),lat:+it.lat.toFixed(6),lng:+it.lng.toFixed(6),dir:it.dir};
+  const o={id:it.id,tipo:it.tipo,de:it.de,para:it.para,titulo:it.titulo,cat:it.cat,det:it.det,fecha:it.fecha,hora:it.hora,pts:it.pts||1,rep:it.rep||"",dv:it.dv||S.dev,fin:it.fin||"",paradas:(it.paradas||[]).map(p=>({n:p.n,lat:+p.lat.toFixed(5),lng:+p.lng.toFixed(5)})),lat:+it.lat.toFixed(6),lng:+it.lng.toFixed(6),dir:it.dir};
   const url=location.origin+location.pathname+"#m="+b64e(JSON.stringify(o));
   const txt=(it.tipo==="mision"?"Nueva misión: ":"")+it.titulo;
   if(navigator.share){navigator.share({title:txt,text:txt,url}).catch(()=>{});return}
@@ -641,18 +702,20 @@ window.addEventListener("hashchange",recibir);
 /* ---------- pareja y sincronización ---------- */
 const NT="https://ntfy.sh/misiones-";
 let es=null,ultInv=0,sucio=false,ultOk=0,enVivo=false;
-const porId=id=>(id[0]==="L"?S.lugares:S.items).find(x=>x.id===id);
+const porId=id=>caja(id).find(x=>x.id===id);
 function pub(o){if(!S.code)return;o.f=S.dev;const b=JSON.stringify(o);if(b.length>3600)return;fetch(NT+S.code,{method:"POST",body:b}).catch(()=>{})}
 function toco(o){o.upd=Date.now();save();pub({k:"i",d:o})}
 const seg=o=>Math.floor((o.upd||0)/1000);
 function inventario(forzar){
   if(!S.code||(!forzar&&Date.now()-ultInv<60000))return;ultInv=Date.now();
-  const a=S.items.concat(S.lugares).sort((x,y)=>(y.upd||0)-(x.upd||0)),m={};let p=0;
+  const a=todo().sort((x,y)=>(y.upd||0)-(x.upd||0)),m={};let p=0;
   a.forEach((o,i)=>{if(i<140)m[o.id]=seg(o).toString(36);else p=1});
   pub(p?{k:"v",m,p}:{k:"v",m});if(S.me)pub({k:"n",me:S.me});
 }
 function sano(d){
   if(!d||typeof d!=="object"||typeof d.id!=="string"||!d.id||d.id.length>30)return null;const upd=Number(d.upd)||0;
+  if(d.id[0]==="P")return {id:d.id,nombre:String(d.nombre||"Premio").slice(0,40),costo:Math.max(1,Math.min(999,Math.round(Number(d.costo)||1))),upd,del:!!d.del};
+  if(d.id[0]==="C")return {id:d.id,premio:String(d.premio||"").slice(0,40),costo:Math.max(0,Math.min(999,Math.round(Number(d.costo)||0))),dev:String(d.dev||"").slice(0,24),upd,del:!!d.del};
   if(d.id[0]==="L"){const lat=Number(d.lat),lng=Number(d.lng);if(!isFinite(lat)||!isFinite(lng)||Math.abs(lat)>90||Math.abs(lng)>180)return null;
     return {id:d.id,nombre:String(d.nombre||"Lugar").slice(0,40),lat,lng,dir:String(d.dir||"").slice(0,140),usos:Math.max(0,Math.min(9999,Number(d.usos)||0)),upd,del:!!d.del}}
   const it=limpiar(d);if(!it)return null;it.id=d.id;it.hecho=!!d.hecho;it.upd=upd;it.del=!!d.del;it.creado=Number(d.creado)||upd;return it;
@@ -660,18 +723,18 @@ function sano(d){
 function recibe(raw,vivo){
   let o;try{o=JSON.parse(raw)}catch(e){return}
   if(!o||typeof o!=="object"||o.f===S.dev)return;
-  if(o.k==="i"){const n=sano(o.d);if(!n)return;const arr=n.id[0]==="L"?S.lugares:S.items,i=arr.findIndex(x=>x.id===n.id);
-    if(i<0){arr.push(n);sucio=true;if(vivo&&!n.del&&n.id[0]!=="L")toast((n.tipo==="dia"?"Nuevo día: ":"Nueva misión: ")+n.titulo)}
+  if(o.k==="i"){const n=sano(o.d);if(!n)return;const arr=caja(n.id),i=arr.findIndex(x=>x.id===n.id);
+    if(i<0){arr.push(n);sucio=true;if(vivo&&!n.del&&n.id[0]==="C")toast((S.pareja||"Tu pareja")+" canjeó: "+n.premio);else if(vivo&&!n.del&&!/^[LPC]/.test(n.id))toast((n.tipo==="dia"?"Nuevo día: ":"Nueva misión: ")+n.titulo)}
     else if((arr[i].upd||0)<n.upd){arr[i]=n;sucio=true}}
   else if(o.k==="v"&&o.m&&typeof o.m==="object"){
     let n=0,falta=false;
-    S.items.concat(S.lugares).forEach(x=>{const su=o.m[x.id];if(n<25&&(su==null?!o.p:parseInt(su,36)<seg(x))){n++;setTimeout(()=>pub({k:"i",d:x}),n*400)}});
+    todo().forEach(x=>{const su=o.m[x.id];if(n<25&&(su==null?!o.p:parseInt(su,36)<seg(x))){n++;setTimeout(()=>pub({k:"i",d:x}),n*400)}});
     for(const id in o.m){const x=porId(id);if(!x||seg(x)<parseInt(o.m[id],36)){falta=true;break}}
     if(falta)setTimeout(()=>inventario(),1500);
   }
   else if(o.k==="n"&&typeof o.me==="string"){const nm=o.me.trim().slice(0,30);if(nm&&S.pareja!==nm){S.pareja=nm;sucio=true}}
 }
-function listo(){if(sucio){sucio=false;save();pintar();if(!$("#pj").hidden)pintaPj()}}
+function listo(){if(sucio){sucio=false;save();pintar();if(!$("#pj").hidden)pintaPj();if(!$("#pr").hidden)pintaPr()}}
 async function ponerse(){
   if(!S.code)return;
   try{const t=await (await fetch(NT+S.code+"/json?poll=1&since="+(S.visto?S.visto-30:"12h"),{cache:"no-store"})).text();
@@ -728,11 +791,43 @@ function dialogo(h,p,acts,link){
   $("#dlg").hidden=false;
 }
 let tt=0;function toast(t){const e=$("#toast");e.textContent=t;e.hidden=false;clearTimeout(tt);tt=setTimeout(()=>e.hidden=true,2600)}
+function pintaPr(){
+  const p=puntos(),m=$("#pr-m");m.textContent="";
+  [[S.me||"Vos",p.yo],[S.pareja||"Tu pareja",p.el]].forEach(([n,v])=>{const d=el("div");d.appendChild(el("small","",n));d.appendChild(el("b","",v+" ♥"));m.appendChild(d)});
+  const l=$("#pr-l");l.textContent="";const P=S.premios.filter(x=>!x.del).sort((a,b)=>a.costo-b.costo);
+  if(!P.length)l.appendChild(el("p","nota","Todavía no hay premios. Agreguen el primero acá abajo."));
+  P.forEach(x=>{const d=el("div","lrow"),t=el("div","",x.nombre);t.appendChild(el("small","",x.costo+" ♥"));d.appendChild(t);
+    const c=el("button","btn pri","Canjear");c.type="button";c.disabled=p.yo<x.costo;
+    c.onclick=()=>dialogo("¿Canjear?","«"+x.nombre+"» te cuesta "+x.costo+" ♥. Te quedan "+(p.yo-x.costo)+".",[["Canjear",()=>{const o={id:"C"+uid(),premio:x.nombre,costo:x.costo,dev:S.dev};S.canjes.push(o);toco(o);pintar();pintaPr();toast("Canjeaste: "+x.nombre)},"pri"],["Cancelar"]]);
+    d.appendChild(c);const q=el("button","btn ghost dan","Quitar");q.type="button";q.onclick=()=>{x.del=true;toco(x);pintaPr()};d.appendChild(q);l.appendChild(d)});
+  const h=$("#pr-h");h.textContent="";const C=S.canjes.filter(x=>!x.del).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,6);
+  if(!C.length)h.appendChild(el("p","nota","Nadie canjeó nada todavía."));
+  C.forEach(x=>{const d=el("div","lrow"),t=el("div","",x.premio);t.appendChild(el("small","",(x.dev===S.dev?(S.me||"Vos"):(S.pareja||"Tu pareja"))+" · −"+x.costo+" ♥ · "+new Date(x.upd||0).toLocaleDateString()));d.appendChild(t);h.appendChild(d)});
+}
+$("#b-pts").onclick=()=>{$("#pr-err").textContent="";pintaPr();$("#pr").hidden=false};
+$("#pr-f").addEventListener("submit",e=>e.preventDefault());
+$("#pr-x").onclick=$("#pr-ok").onclick=()=>{$("#pr").hidden=true};
+$("#pr-add").onclick=()=>{const n=$("#pr-n").value.trim(),c=Math.round(Number($("#pr-c").value));
+  if(!n){$("#pr-err").textContent="Escribí el premio.";return}if(!(c>=1&&c<=999)){$("#pr-err").textContent="El costo va de 1 a 999 corazones.";return}
+  $("#pr-err").textContent="";const o={id:"P"+uid(),nombre:n.slice(0,40),costo:c};S.premios.push(o);toco(o);$("#pr-n").value="";pintaPr()};
+
+let wid=null,ultP=null;const avisados=new Set();
+function cercaDe(){
+  if(!yo||!$("#dlg").hidden||!$("#sheet").hidden||!$("#pj").hidden||!$("#pr").hidden||picking)return;
+  const c=vivos().find(i=>i.tipo==="mision"&&!i.hecho&&!avisados.has(i.id)&&dist(yo,i)<0.3);if(!c)return;avisados.add(c.id);
+  if(navigator.vibrate)try{navigator.vibrate(200)}catch(e){}
+  dialogo("Estás cerca","Tenés «"+c.titulo+"» a "+distTxt(dist(yo,c))+".",[["Ver",()=>{ver("mapa");selecc(c.id)},"pri"],["Después"]]);
+}
 $("#b-yo").onclick=()=>{
   if(!navigator.geolocation){toast("Este navegador no da la ubicación");return}
-  navigator.geolocation.getCurrentPosition(p=>{yo={lat:p.coords.latitude,lng:p.coords.longitude};
-    if(map){if(!yoMk)yoMk=new maplibregl.Marker({element:el("div","yo")}).setLngLat([yo.lng,yo.lat]).addTo(map);else yoMk.setLngLat([yo.lng,yo.lat]);map.easeTo({center:[yo.lng,yo.lat],zoom:Math.max(map.getZoom(),14)})}
-    pintar()},()=>toast("No pude ver tu ubicación. Dale permiso en el navegador."),{enableHighAccuracy:true,timeout:10000});
+  if(yo&&map)map.easeTo({center:[yo.lng,yo.lat],zoom:Math.max(map.getZoom(),14)});
+  if(wid!=null)return;
+  wid=navigator.geolocation.watchPosition(p=>{const prim=!yo;yo={lat:p.coords.latitude,lng:p.coords.longitude};
+    if(map){if(!yoMk)yoMk=new maplibregl.Marker({element:el("div","yo")}).setLngLat([yo.lng,yo.lat]).addTo(map);else yoMk.setLngLat([yo.lng,yo.lat]);
+      if(prim)map.easeTo({center:[yo.lng,yo.lat],zoom:Math.max(map.getZoom(),14)})}
+    if(!ultP||dist(ultP,yo)>0.05){ultP=yo;marcadores();tarjeta()}
+    cercaDe();
+  },()=>{toast("No pude ver tu ubicación. Dale permiso en el navegador.");if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 };
 
 initMap();pintar();estado();recibir();ponerse();
