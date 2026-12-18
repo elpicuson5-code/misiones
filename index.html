@@ -193,6 +193,7 @@ input[type=number]{width:86px;min-height:46px;padding:10px 12px;background:var(-
     <button class="chip" data-f="hechas" aria-pressed="false">Cumplidas</button>
     <button class="chip" data-f="todas" aria-pressed="false">Todas</button>
   </div>
+  <button class="btn ghost dan" id="b-qej" style="margin-top:12px" hidden>Quitar los ejemplos</button>
   <div class="rows" id="rows"></div>
 </section>
 
@@ -338,7 +339,7 @@ S.items.forEach(i=>{if(!i.upd)i.upd=i.creado||Date.now()});
 {const viejo=Date.now()-30*864e5,f=o=>!(o.del&&(o.upd||0)<viejo);S.items=S.items.filter(f);S.lugares=S.lugares.filter(f);S.premios=S.premios.filter(f)}
 const vivos=()=>S.items.filter(i=>!i.del);
 const caja=id=>id[0]==="L"?S.lugares:id[0]==="P"?S.premios:id[0]==="C"?S.canjes:S.items;
-const todo=()=>S.items.concat(S.lugares,S.premios,S.canjes);
+const todo=()=>S.items.concat(S.lugares,S.premios,S.canjes).filter(x=>!x.ej);
 const mia=i=>i.dv?i.dv!==S.dev:i.de!==S.me;            // misión que me toca hacer a mí
 const gan=i=>(i.pts||1)*((i.hecho?1:0)+(i.veces||0));
 function puntos(){let a=0,b=0;vivos().forEach(i=>{if(i.tipo!=="mision")return;if(mia(i))a+=gan(i);else b+=gan(i)});
@@ -525,11 +526,12 @@ function tarjeta(){
 /* ---------- lista ---------- */
 let vista="mapa";
 function lista(){
-  const r=$("#rows");r.textContent="";
+  const r=$("#rows");r.textContent="";$("#b-qej").hidden=!S.items.some(i=>i.ej&&!i.del);
   let a=vivos().filter(i=>S.filtro==="todas"||(S.filtro==="hechas")===!!i.hecho);
   a.sort((x,y)=>((fEf(x)||"9999")+(x.hora||"")).localeCompare((fEf(y)||"9999")+(y.hora||""))||x.creado-y.creado);
   if(!a.length){const v=el("div","vacio");v.appendChild(el("b","",vivos().length?"Nada por acá":"Todavía no hay misiones"));
-    v.appendChild(document.createTextNode(vivos().length?"Probá con otro filtro.":"Tocá «+ Nueva», escribí la misión o el día, marcá el lugar en el mapa y compartila."));r.appendChild(v);return}
+    v.appendChild(document.createTextNode(vivos().length?"Probá con otro filtro.":"Tocá «+ Nueva», escribí la misión o el día, marcá el lugar en el mapa y compartila."));r.appendChild(v);
+    if(!vivos().length){const b=el("button","btn aq","Cargar ejemplos");b.style.marginTop="14px";b.onclick=()=>{ejemplos();ver("mapa")};r.appendChild(b)}return}
   a.forEach(it=>{const b=el("button","row"+(it.tipo==="dia"?" dia":"")+(it.hecho?" hecho":""));
     const ic=el("span","ic");ic.innerHTML=svg(it.cat);b.appendChild(ic);
     const d=el("div");d.appendChild(el("div","t",it.titulo));
@@ -683,7 +685,31 @@ function compartir(it){
   const copia=()=>navigator.clipboard.writeText(url).then(()=>toast("Link copiado")).catch(()=>{$("#d-in").select()});
   dialogo("Compartir","Mandale este link. Al abrirlo, le aparece en su mapa.",[["Copiar link",copia,"pri",true],["Cerrar"]],url);
 }
+function quitarEj(){const f=x=>!x.ej;S.items=S.items.filter(f);S.lugares=S.lugares.filter(f);S.premios=S.premios.filter(f);S.canjes=S.canjes.filter(f);sel=null;save()}
+function ejemplos(){
+  quitarEj();
+  const n=Date.now(),d=x=>{const t=new Date(n+x*864e5);return t.getFullYear()+"-"+p2(t.getMonth()+1)+"-"+p2(t.getDate())},yo_=S.me||"Vos",pa=S.pareja||"Tu pareja";
+  const I=(id,tipo,mio,titulo,cat,det,fecha,hora,lat,lng,dir,x)=>Object.assign({id:"ej"+id,ej:true,tipo,de:mio?yo_:pa,para:mio?pa:yo_,dv:mio?S.dev:"ej-pareja",titulo,cat,det,fecha,hora,fin:"",paradas:[],pts:1,rep:"",veces:0,lat,lng,dir,hecho:false,creado:n,upd:n},x||{});
+  S.items.push(
+    I(1,"mision",false,"Traeme un café","cafe","Un americano con hielo, por favor.",d(0),"17:00",-34.9105,-56.1490,"El café · Pocitos",{pts:2}),
+    I(2,"mision",false,"Comprá flores","flores","Las amarillas del puesto de la entrada.",d(1),"",-34.8867,-56.1817,"Mercado Agrícola, Goes",{pts:3}),
+    I(3,"mision",true,"Pasame a buscar","recoger","Llego en el ómnibus de las 18:40.",d(2),"18:40",-34.8940,-56.1664,"Terminal Tres Cruces",{pts:2}),
+    I(4,"mision",false,"Supermercado","super","Leche, yerba y algo rico para el finde.",d(1),"19:00",-34.9237,-56.1586,"Súper · Punta Carretas"),
+    I(5,"mision",false,"Sacá la basura","casa","Los martes pasa el camión.",d(2),"21:00",-34.9020,-56.1320,"Casa · Buceo",{rep:"sem",veces:3}),
+    I(6,"mision",false,"Retirá la ropa","mandado","Por favorrrr.","","",-34.9010,-56.1790,"Tintorería, Cordón",{hecho:true,pts:3}),
+    I(7,"dia",true,"Cena de aniversario","aniv","Reservé para las 21.",d(9),"21:00",-34.9069,-56.2117,"Mercado del Puerto, Ciudad Vieja",{rep:"anio"}),
+    I(8,"dia",true,"Atardecer en la rambla","cita","Llevo el mate.",d(4),"19:30",-34.9150,-56.1668,"La rambla · Parque Rodó"),
+    I(9,"dia",true,"Vacaciones en el este","viaje","Salimos el sábado temprano.",d(20),"",-34.9627,-54.9454,"Punta del Este, Maldonado",{fin:d(27),paradas:[{n:"José Ignacio",lat:-34.83,lng:-54.63},{n:"La Paloma",lat:-34.6627,lng:-54.1642},{n:"Cabo Polonio",lat:-34.4,lng:-53.7833}]}),
+    I(10,"dia",true,"Escapada a Colonia","viaje","Barrio histórico y dormir una noche.",d(58),"",-34.4713,-57.8442,"Colonia del Sacramento",{fin:d(59)}));
+  [["Casa",-34.9020,-56.1320,"Buceo",9],["La rambla",-34.9150,-56.1668,"Parque Rodó",6],["El café",-34.9105,-56.1490,"Pocitos",4],["Súper",-34.9237,-56.1586,"Punta Carretas",3]].forEach((l,i)=>S.lugares.push({id:"Lej"+i,ej:true,nombre:l[0],lat:l[1],lng:l[2],dir:l[3],usos:l[4],upd:n}));
+  [["Elijo la película",5],["Desayuno en la cama",10],["Un día sin lavar los platos",15]].forEach((p,i)=>S.premios.push({id:"Pej"+i,ej:true,nombre:p[0],costo:p[1],upd:n}));
+  save();pintar();
+  if(map){const b=new maplibregl.LngLatBounds();vivos().filter(i=>i.ej&&i.cat!=="viaje").forEach(i=>b.extend([i.lng,i.lat]));map.fitBounds(b,{padding:{top:110,bottom:150,left:60,right:60},animate:false})}
+  toast("Ejemplos cargados. Los quitás desde Lista.");
+}
 function recibir(){
+  if(location.hash==="#ejemplos"){try{history.replaceState(null,"",location.pathname)}catch(e){}
+    dialogo("Cargar ejemplos","Se agregan 10 puntos de muestra, 4 lugares y 3 premios. No se comparten con tu pareja y los quitás cuando quieras desde Lista.",[["Cargar",ejemplos,"pri"],["Ahora no"]]);return}
   const p=/^#p=([A-Za-z0-9-]{10,12})$/.exec(location.hash);
   if(p){try{history.replaceState(null,"",location.pathname)}catch(e){}
     const c=normCod(p[1]);if(!c){toast("Ese código no es válido");return}
@@ -704,7 +730,7 @@ const NT="https://ntfy.sh/misiones-";
 let es=null,ultInv=0,sucio=false,ultOk=0,enVivo=false;
 const porId=id=>caja(id).find(x=>x.id===id);
 function pub(o){if(!S.code)return;o.f=S.dev;const b=JSON.stringify(o);if(b.length>3600)return;fetch(NT+S.code,{method:"POST",body:b}).catch(()=>{})}
-function toco(o){o.upd=Date.now();save();pub({k:"i",d:o})}
+function toco(o){o.upd=Date.now();save();if(!o.ej)pub({k:"i",d:o})}
 const seg=o=>Math.floor((o.upd||0)/1000);
 function inventario(forzar){
   if(!S.code||(!forzar&&Date.now()-ultInv<60000))return;ultInv=Date.now();
@@ -798,7 +824,7 @@ function pintaPr(){
   if(!P.length)l.appendChild(el("p","nota","Todavía no hay premios. Agreguen el primero acá abajo."));
   P.forEach(x=>{const d=el("div","lrow"),t=el("div","",x.nombre);t.appendChild(el("small","",x.costo+" ♥"));d.appendChild(t);
     const c=el("button","btn pri","Canjear");c.type="button";c.disabled=p.yo<x.costo;
-    c.onclick=()=>dialogo("¿Canjear?","«"+x.nombre+"» te cuesta "+x.costo+" ♥. Te quedan "+(p.yo-x.costo)+".",[["Canjear",()=>{const o={id:"C"+uid(),premio:x.nombre,costo:x.costo,dev:S.dev};S.canjes.push(o);toco(o);pintar();pintaPr();toast("Canjeaste: "+x.nombre)},"pri"],["Cancelar"]]);
+    c.onclick=()=>dialogo("¿Canjear?","«"+x.nombre+"» te cuesta "+x.costo+" ♥. Te quedan "+(p.yo-x.costo)+".",[["Canjear",()=>{const o={id:"C"+uid(),premio:x.nombre,costo:x.costo,dev:S.dev};if(x.ej)o.ej=true;S.canjes.push(o);toco(o);pintar();pintaPr();toast("Canjeaste: "+x.nombre)},"pri"],["Cancelar"]]);
     d.appendChild(c);const q=el("button","btn ghost dan","Quitar");q.type="button";q.onclick=()=>{x.del=true;toco(x);pintaPr()};d.appendChild(q);l.appendChild(d)});
   const h=$("#pr-h");h.textContent="";const C=S.canjes.filter(x=>!x.del).sort((a,b)=>(b.upd||0)-(a.upd||0)).slice(0,6);
   if(!C.length)h.appendChild(el("p","nota","Nadie canjeó nada todavía."));
@@ -830,8 +856,9 @@ $("#b-yo").onclick=()=>{
   },()=>{toast("No pude ver tu ubicación. Dale permiso en el navegador.");if(wid!=null){navigator.geolocation.clearWatch(wid);wid=null}},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
 };
 
-initMap();pintar();estado();recibir();ponerse();
-if(!S.me&&!location.hash&&!S.items.length)abrirPj();
+const h0=location.hash;initMap();pintar();estado();recibir();ponerse();
+$("#b-qej").onclick=()=>dialogo("¿Quitar los ejemplos?","Se borran solo los puntos, lugares y premios de muestra. Lo tuyo queda.",[["Quitar",()=>{quitarEj();pintar()},"dan"],["Cancelar"]]);
+if(!S.me&&!h0&&!S.items.length)abrirPj();
 </script>
 </body>
 </html>
